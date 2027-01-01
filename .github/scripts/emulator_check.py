@@ -156,17 +156,23 @@ def check_backup():
     tap(SETTINGS_TAB)
     shell("input swipe 540 1700 540 700 400")
     time.sleep(2)
-    tap("^(備份到系統雲端|Back Up to System Cloud)")
-    time.sleep(2)
+    # 要點右邊的開關，點文字不會切換。
+    _, y = find("^(備份到系統雲端|Back Up to System Cloud)")
+    shell(f"input tap 950 {y}")
+    time.sleep(3)
+    snap("11-backup-on")
     shell("bmgr enable true")
     shell("bmgr transport com.android.localtransport/.LocalTransport")
     shell("settings put secure backup_local_transport_parameters 'is_encrypted=true'")
-    print(shell(f"bmgr backupnow {APP}"))
+    result = shell(f"bmgr backupnow {APP}")
+    print(result)
+    if f"{APP} with result: Success" not in result:
+        raise SystemExit("備份沒有成功")
     adb("uninstall", APP)
     adb("install", "app-release.apk")
     launch()
     find("高等数学")
-    snap("11-restored")
+    snap("12-restored")
     print("雲端備份還原成功")
 
 
