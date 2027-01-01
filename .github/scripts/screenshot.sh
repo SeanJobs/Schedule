@@ -56,5 +56,10 @@ adb shell input swipe 540 1800 540 1100 600
 sleep 2
 snap 3-week-scrolled
 adb shell cmd uimode night yes
-sleep 8
-snap 4-week-dark
+# Android 10 的模擬器不接受這個指令，截出來仍是淺色，所以略過。
+if adb shell cmd uimode night | grep -q yes; then
+  sleep 8
+  snap 4-week-dark
+else
+  echo '這個模擬器無法切換深色模式，略過深色截圖'
+fi
