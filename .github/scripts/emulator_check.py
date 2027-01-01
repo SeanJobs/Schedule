@@ -13,6 +13,8 @@ APP = "io.github.seanjobs.schedule"
 SHOTS = pathlib.Path("screenshots")
 SHOTS.mkdir(exist_ok=True)
 DUMP = "/sdcard/window_dump.xml"
+# 課表上也有「設定開學日期」，不能點到那個。
+SETTINGS_TAB = r"^(設定(?!開學)|Settings)"
 
 
 def adb(*args, check=True, binary=False):
@@ -133,7 +135,7 @@ def main():
 
     tap("^(月曆|Calendar)")
     snap("07-month")
-    tap("^(設定|Settings)")
+    tap(SETTINGS_TAB)
     snap("08-settings")
     tap("^(深色|Dark)$")
     snap("09-settings-dark")
@@ -151,7 +153,7 @@ def main():
 
 def check_backup():
     """開啟雲端備份，移除 app 再重裝，課表要自動回來。用模擬器內建的測試備份服務。"""
-    tap("^(設定|Settings)")
+    tap(SETTINGS_TAB)
     shell("input swipe 540 1700 540 700 400")
     time.sleep(2)
     tap("^(備份到系統雲端|Back Up to System Cloud)")
