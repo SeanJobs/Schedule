@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 由 tool/make_icon.py 產生。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31.62,33.18h10.71a2.43,2.43 0 0 1 2.43,2.43v19.4a2.43,2.43 0 0 1 -2.43,2.43h-10.71a2.43,2.43 0 0 1 -2.43,-2.43v-19.4a2.43,2.43 0 0 1 2.43,-2.43z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31.62,58.95h10.71a2.43,2.43 0 0 1 2.43,2.43v11.12a2.43,2.43 0 0 1 -2.43,2.43h-10.71a2.43,2.43 0 0 1 -2.43,-2.43v-11.12a2.43,2.43 0 0 1 2.43,-2.43z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48.69,33.18h10.71a2.43,2.43 0 0 1 2.43,2.43v9.5a2.43,2.43 0 0 1 -2.43,2.43h-10.71a2.43,2.43 0 0 1 -2.43,-2.43v-9.5a2.43,2.43 0 0 1 2.43,-2.43z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48.69,49.05h10.71a2.43,2.43 0 0 1 2.43,2.43v21.02a2.43,2.43 0 0 1 -2.43,2.43h-10.71a2.43,2.43 0 0 1 -2.43,-2.43v-21.02a2.43,2.43 0 0 1 2.43,-2.43z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M65.77,49.05h10.71a2.43,2.43 0 0 1 2.43,2.43v21.02a2.43,2.43 0 0 1 -2.43,2.43h-10.71a2.43,2.43 0 0 1 -2.43,-2.43v-21.02a2.43,2.43 0 0 1 2.43,-2.43z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M63.65,0L76.99,0L76.99,47.94L70.32,42.48L63.65,47.94z" />
+</vector>

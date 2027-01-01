@@ -1,6 +1,27 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="課程表的圖標">
+
 # 課程表
 
-給大學生用的課程表 app：沒有廣告、不用帳號，資料預設只存在手機裡。用 Flutter 開發，以 Android 為先。
+給大學生用的課程表 app：沒有廣告、不用帳號，資料預設只存在手機裡。
+
+[![Build](https://github.com/SeanJobs/Schedule/actions/workflows/build.yml/badge.svg)](https://github.com/SeanJobs/Schedule/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0173FD)](LICENSE)
+
+[下載](https://github.com/SeanJobs/Schedule/releases/latest) · [功能](#功能) · [匯入課表](#教務系統匯入) · [參與開發](#開發)
+
+</div>
+
+| 週課表 | 深色模式 | 月曆 | 自訂顏色 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/week.png" width="200" alt="週課表，課程以色塊排在一週的格子裡"> | <img src="docs/week-dark.png" width="200" alt="深色模式的週課表"> | <img src="docs/month.png" width="200" alt="月曆，下方列出當天的課"> | <img src="docs/color.png" width="200" alt="用滑桿調整課程顏色"> |
+
+**English**: A clean, ad-free class timetable for university students. No account needed, and your data stays on your phone by default. Built with Flutter for Android, available in Traditional Chinese, Simplified Chinese and English.
+
+## 下載
+
+到 [Releases](https://github.com/SeanJobs/Schedule/releases/latest) 下載 APK，在 Android 手機上打開就能安裝。第一次安裝時，系統會請你允許安裝未知來源的應用程式。
 
 ## 功能
 
@@ -17,15 +38,34 @@
 
 使用者直接在學校的網頁登入，app 不讀取也不儲存帳號密碼，離開匯入畫面就清除登入狀態。
 
+### 匯入失敗了？
+
+歡迎開 [Issue](https://github.com/SeanJobs/Schedule/issues)，附上學校名稱、教務系統網址，以及課表頁的截圖。Issue 是公開的，請先遮住姓名和學號，也不要附上帳號密碼。
+
 ## 雲端備份
 
 預設關閉。開啟後，課表會放進 Android 系統備份，存到使用者自己的 Google 帳號。規則在 `android/app/src/main/res/xml/`。
 
-## 下載 APK
+## 開發
 
-到 **Actions** 分頁打開最新一次成功的 **Build**，在頁面底部的 **Artifacts** 下載 `schedule-apk`，解壓縮後就是 APK。
+需要 Flutter 3.50.4。
 
-## 程式在哪裡
+```bash
+flutter pub get
+flutter run
+```
+
+送出修改前，先確認這三項都通過：
+
+```bash
+dart format lib test tool
+flutter analyze
+flutter test
+```
+
+推送到 `main` 後，GitHub Actions 會自動檢查並編譯 APK。
+
+### 程式在哪裡
 
 | 位置 | 內容 |
 |---|---|
@@ -37,8 +77,15 @@
 | `lib/l10n/strings.dart` | 三種語言的文字 |
 | `test/` | 自動測試 |
 | `tool/preview_test.dart` | 把畫面算成預覽圖 |
+| `tool/make_icon.py` | 產生 app 圖標 |
 | `.github/scripts/emulator_check.py` | 在模擬器裡走一次完整流程 |
 
-## 簽章
+### 簽章
 
 正式的 APK 用固定金鑰簽章，新版才能直接覆蓋舊版。金鑰放在 GitHub Secrets（`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`），絕對不能放進儲存庫。金鑰遺失後就無法再發佈能覆蓋更新的版本。
+
+自己編譯時不需要這把金鑰，會改用測試簽章。
+
+## 授權
+
+[MIT](LICENSE)
