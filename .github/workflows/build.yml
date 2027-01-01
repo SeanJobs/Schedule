@@ -26,9 +26,19 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: flutter analyze
       - run: flutter test
+      - name: 產生畫面預覽圖
+        run: |
+          curl -fsSL -o /tmp/font.ttf 'https://raw.githubusercontent.com/google/fonts/main/ofl/notosanstc/NotoSansTC%5Bwght%5D.ttf'
+          PREVIEW_FONT=/tmp/font.ttf flutter test --update-goldens tool/preview_test.dart
+      - uses: actions/upload-artifact@v7
+        with:
+          name: previews
+          path: tool/previews/
+          if-no-files-found: error
+          retention-days: 7
 
   apk:
     runs-on: ubuntu-latest
@@ -39,6 +49,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.50.4
@@ -58,8 +69,13 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [34, 36]
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: schedule-apk
@@ -70,22 +86,14 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: ${{ matrix.api-level }}
+          target: default # 沒有 Google 服務，比較輕，開機後較穩定
           arch: x86_64
           profile: pixel_6
-          script: |
-            adb install app-release.apk
-            adb shell am start -W -n io.github.seanjobs.schedule/.MainActivity
-            sleep 15
-            adb exec-out screencap -p > light.png
-            adb shell cmd uimode night yes
-            sleep 5
-            adb exec-out screencap -p > dark.png
-            adb shell pidof io.github.seanjobs.schedule
+          script: bash .github/scripts/screenshot.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: screenshots
-          path: '*.png'
+          name: screenshots-${{ matrix.api-level }}
+          path: screenshots/
           if-no-files-found: error
           retention-days: 7

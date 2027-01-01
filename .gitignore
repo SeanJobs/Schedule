@@ -22,3 +22,6 @@ key.properties
 *.iml
 .vscode/
 .DS_Store
+
+# 預覽圖由 tool/preview_test.dart 產生
+tool/previews/
