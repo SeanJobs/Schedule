@@ -86,6 +86,10 @@ flutter test
 
 自己編譯時不需要這把金鑰，會改用測試簽章。
 
+## 未來計畫
+
+未來可能推出 iOS 版並上架 App Store，打算採用一次買斷，用來支持開發。Android 版會繼續在 GitHub 免費提供，源碼也維持公開。
+
 ## 製作
 
 由 [SeanJobs](https://github.com/SeanJobs) 構思與設計需求，與 Claude（Anthropic 的 AI，透過 [Claude Code](https://claude.com/claude-code)）共同開發。
