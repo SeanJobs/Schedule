@@ -1,41 +1,38 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 
+import '../l10n/strings.dart';
+import '../model/calendar.dart';
 import 'layout.dart';
 import 'palette.dart';
-import 'week.dart';
 
-/// 固定在頂部的日期列：月份、星期和日期，今天用紅色圓圈標示。
-class WeekStrip extends StatelessWidget implements PreferredSizeWidget {
-  WeekStrip({
-    super.key,
-    required this.days,
-    required this.today,
-    required TextScaler textScaler,
-    // 七欄的寬度固定，字再大就擠不下，所以這一列最多放大到 1.3 倍。
-  }) : _scale = textScaler.scale(100).clamp(80, 130) / 100;
+/// 固定在頂部的日期列：月份、星期和日期，今天用藍色圓圈標示。
+class WeekStrip extends StatelessWidget {
+  const WeekStrip({super.key, required this.days, required this.today});
 
   final List<DateTime> days;
   final DateTime today;
-  final double _scale;
 
-  @override
-  Size get preferredSize => Size.fromHeight(54 * _scale);
+  /// 七欄的寬度固定，字再大就擠不下，所以這一列最多放大到 1.3 倍。
+  static double scaleOf(BuildContext context) =>
+      MediaQuery.textScalerOf(context).scale(100).clamp(80, 130) / 100;
+
+  static double heightOf(BuildContext context) => 58 * scaleOf(context);
 
   @override
   Widget build(BuildContext context) {
-    final secondary = Palette.secondaryLabel.resolveFrom(context);
+    final strings = Strings.of(context);
+    final scale = scaleOf(context);
     final caption = TextStyle(
       fontSize: 12,
       height: 4 / 3,
       letterSpacing: 0,
-      color: secondary,
+      color: Palette.secondaryLabel.resolveFrom(context),
     );
-    return MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(_scale)),
-      child: SafeArea(
-        top: false,
-        bottom: false,
+    return MediaQuery.withClampedTextScaling(
+      minScaleFactor: scale,
+      maxScaleFactor: scale,
+      child: SizedBox(
+        height: heightOf(context),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: pageMargin),
           child: Row(
@@ -45,15 +42,18 @@ class WeekStrip extends StatelessWidget implements PreferredSizeWidget {
                 width: periodColumnWidth,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text('${today.month}月', style: caption),
+                  child: Text(
+                    strings.monthShort(days.first.month),
+                    style: caption,
+                  ),
                 ),
               ),
               for (final day in days)
                 Expanded(
                   child: _Day(
                     day: day,
-                    isToday: day.weekday == today.weekday,
-                    diameter: 32 * _scale,
+                    isToday: isSameDay(day, today),
+                    diameter: 32 * scale,
                     caption: caption,
                   ),
                 ),
@@ -80,14 +80,14 @@ class _Day extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = weekdayNames[day.weekday - 1];
+    final strings = Strings.of(context);
     return Semantics(
       container: true,
-      label: '${isToday ? '今天，' : ''}${day.month}月${day.day}日，星期$name',
+      label: '${isToday ? '${strings.today}, ' : ''}${strings.fullDate(day)}',
       excludeSemantics: true,
       child: Column(
         children: [
-          Text(name, style: caption),
+          Text(strings.weekdays[day.weekday - 1], style: caption, maxLines: 1),
           const SizedBox(height: 2),
           Container(
             width: diameter,

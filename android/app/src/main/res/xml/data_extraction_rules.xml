@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 起。雲端只備份 cloud/；兩支手機直接傳輸時不經過雲端，所以也帶上 local/。 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="cloud/"/>
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="cloud/"/>
+        <include domain="file" path="local/"/>
+    </device-transfer>
+</data-extraction-rules>

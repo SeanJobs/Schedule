@@ -48,7 +48,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21' # 套件的 lint 檢查在 17 上會當掉
           cache: gradle
       - uses: subosito/flutter-action@v2
         with:
@@ -56,7 +56,16 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release
+      - name: 編譯 APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/schedule.p12"
+            base64 -d <<< "$KEYSTORE_BASE64" > "$ANDROID_KEYSTORE_FILE"
+          fi
+          flutter build apk --release --build-number=${{ github.run_number }}
       - uses: actions/upload-artifact@v7
         with:
           name: schedule-apk
@@ -64,7 +73,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # 在 GitHub 的 Android 模擬器裡打開 app 並截圖。比較花時間，只在手動執行時才跑。
+  # 在 GitHub 的 Android 模擬器裡實際操作 app 並截圖。比較花時間，只在手動執行時才跑。
   screenshot:
     if: github.event_name == 'workflow_dispatch'
     needs: apk
@@ -84,14 +93,21 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: 確認 APK 用固定的金鑰簽章
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)/apksigner" verify --print-certs app-release.apk | tee certs.txt
+          grep -qi b9cc3946c048eed0c8796fd1717ecdf4d65ae2848e53513474995207 certs.txt
+      - name: 啟動測試用的假教務系統
+        run: python3 -m http.server 8000 --directory test/fixtures/school > /dev/null 2>&1 &
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api-level }}
           target: default # 沒有 Google 服務，比較輕，開機後較穩定
           arch: x86_64
           profile: pixel_6
-          script: bash .github/scripts/screenshot.sh
+          script: python3 .github/scripts/emulator_check.py
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: screenshots-${{ matrix.api-level }}
           path: screenshots/

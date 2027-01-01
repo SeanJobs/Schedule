@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""在已開機的模擬器裡實際操作 app，任何一步找不到該有的畫面就失敗。
+
+匯入流程用 test/fixtures/school 裡的假教務系統，不會連到真的學校。
+"""
+import pathlib
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+APP = "io.github.seanjobs.schedule"
+SHOTS = pathlib.Path("screenshots")
+SHOTS.mkdir(exist_ok=True)
+DUMP = "/sdcard/window_dump.xml"
+
+
+def adb(*args, check=True, binary=False):
+    result = subprocess.run(["adb", *args], capture_output=True, timeout=120)
+    if check and result.returncode:
+        raise SystemExit(f"adb {args} 失敗：{result.stderr.decode()}")
+    return result.stdout if binary else result.stdout.decode(errors="replace")
+
+
+def shell(command, check=True):
+    return adb("shell", command, check=check)
+
+
+def nodes():
+    """目前畫面上每個元件的文字和位置。"""
+    shell(f"rm -f {DUMP}; uiautomator dump {DUMP}", check=False)
+    text = shell(f"cat {DUMP}", check=False)
+    if "<hierarchy" not in text:
+        return []
+    found = []
+    for node in ET.fromstring(text[text.index("<?xml"):]).iter("node"):
+        label = " ".join(
+            filter(None, (node.get("text"), node.get("content-desc"), node.get("hint")))
+        )
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+        found.append((label, node.get("class"), (x1 + x2) // 2, (y1 + y2) // 2))
+    return found
+
+
+def clear_system_dialogs(screen):
+    """模擬器很慢，系統介面或桌面常跳出「isn't responding」擋住 app。"""
+    if not any("isn't responding" in n[0] for n in screen):
+        return False
+    title = next(n[0] for n in screen if "isn't responding" in n[0])
+    if re.search("Timetable|課程表|课程表", title):
+        raise SystemExit(f"app 沒有回應：{title}")
+    print(f"關掉系統視窗：{title}")
+    for label, _, x, y in screen:
+        if label == "Wait":
+            shell(f"input tap {x} {y}")
+    time.sleep(3)
+    return True
+
+
+def find(pattern, timeout=60, cls=None):
+    deadline = time.time() + timeout
+    screen = []
+    while time.time() < deadline:
+        screen = nodes()
+        if clear_system_dialogs(screen):
+            continue
+        for label, kind, x, y in screen:
+            if re.search(pattern, label) and (cls is None or cls in kind):
+                return x, y
+        time.sleep(1)
+    snap("failed")
+    raise SystemExit(f"找不到「{pattern}」，畫面上有：{[n[0] for n in screen if n[0]]}")
+
+
+def tap(pattern, **options):
+    x, y = find(pattern, **options)
+    print(f"點「{pattern}」({x}, {y})")
+    shell(f"input tap {x} {y}")
+    time.sleep(2)
+
+
+def snap(name):
+    (SHOTS / f"{name}.png").write_bytes(
+        adb("exec-out", "screencap", "-p", binary=True)
+    )
+
+
+def launch():
+    shell(f"am start -W -n {APP}/.MainActivity")
+    time.sleep(4)
+
+
+def main():
+    sdk = int(shell("getprop ro.build.version.sdk"))
+    shell("settings put system screen_off_timeout 1800000")
+    shell("svc power stayon true")
+    adb("install", "app-release.apk")
+    if sdk >= 33:
+        shell(f"cmd locale set-app-locales {APP} --locales zh-Hant-TW")
+    time.sleep(20)  # 讓剛開機的系統先忙完
+    launch()
+    find("^(手動排課|Add Manually)$")
+    snap("01-empty")
+
+    # 匯入：故意不寫 http://，確認會從 https 自動改試 http。
+    tap("^(從教務系統匯入|Import from School)$")
+    tap("", cls="EditText")
+    shell("input text 10.0.2.2:8000")
+    tap("^(打開|Open)$")
+    tap("我的课表")
+    find("程序设计")
+    snap("02-school-page")
+    tap("^(匯入這一頁|Import This Page)$")
+    find("高等数学")
+    snap("03-review")
+    tap("^(加入課表|Add to Timetable)$")
+
+    # 週課表：單週有體育，滑到第 2 週換成形勢與政策。
+    find("体育, 体育馆")
+    snap("04-week-1")
+    shell("input swipe 900 1500 150 1500 250")
+    time.sleep(2)
+    find("形势与政策")
+    snap("05-week-2")
+    tap("^(今天|Today)$")
+
+    x, y = find("^(第 2 節|Period 2), ")
+    shell(f"input swipe {x} {y} {x} {y} 1000")
+    time.sleep(1)
+    snap("06-period-time")
+    shell("input tap 700 1700")
+    time.sleep(1)
+
+    tap("^(月曆|Calendar)")
+    snap("07-month")
+    tap("^(設定|Settings)")
+    snap("08-settings")
+    tap("^(深色|Dark)$")
+    snap("09-settings-dark")
+
+    # 關掉重開，課表和主題都要還在。
+    shell(f"am force-stop {APP}")
+    launch()
+    find("高等数学")
+    snap("10-reopened-dark")
+
+    if sdk == 34:
+        check_backup()
+    print("全部通過")
+
+
+def check_backup():
+    """開啟雲端備份，移除 app 再重裝，課表要自動回來。用模擬器內建的測試備份服務。"""
+    tap("^(設定|Settings)")
+    shell("input swipe 540 1700 540 700 400")
+    time.sleep(2)
+    tap("^(備份到系統雲端|Back Up to System Cloud)")
+    time.sleep(2)
+    shell("bmgr enable true")
+    shell("bmgr transport com.android.localtransport/.LocalTransport")
+    shell("settings put secure backup_local_transport_parameters 'is_encrypted=true'")
+    print(shell(f"bmgr backupnow {APP}"))
+    adb("uninstall", APP)
+    adb("install", "app-release.apk")
+    launch()
+    find("高等数学")
+    snap("11-restored")
+    print("雲端備份還原成功")
+
+
+main()
