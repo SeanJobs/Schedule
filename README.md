@@ -86,6 +86,10 @@ flutter test
 
 自己編譯時不需要這把金鑰，會改用測試簽章。
 
+## 製作
+
+由 [SeanJobs](https://github.com/SeanJobs) 構思與設計需求，與 Claude（Anthropic 的 AI，透過 [Claude Code](https://claude.com/claude-code)）共同開發。
+
 ## 授權
 
 [MIT](LICENSE)
