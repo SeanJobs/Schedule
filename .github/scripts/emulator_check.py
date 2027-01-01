@@ -46,17 +46,41 @@ def nodes():
 
 def clear_system_dialogs(screen):
     """模擬器很慢，系統介面或桌面常跳出「isn't responding」擋住 app。"""
-    if not any("isn't responding" in n[0] for n in screen):
+    title = next((n[0] for n in screen if "isn't responding" in n[0]), None)
+    if title is None:
         return False
-    title = next(n[0] for n in screen if "isn't responding" in n[0])
     if re.search("Timetable|課程表|课程表", title):
         raise SystemExit(f"app 沒有回應：{title}")
-    print(f"關掉系統視窗：{title}")
+    # 系統介面要等它恢復；桌面之類的直接關掉，不然會一直跳出來。
+    button = "Wait" if "System UI" in title else "Close app"
+    print(f"{title}，按「{button}」")
     for label, _, x, y in screen:
-        if label == "Wait":
+        if label == button:
             shell(f"input tap {x} {y}")
     time.sleep(3)
     return True
+
+
+def back_to_app():
+    """被桌面搶走畫面時切回 app。app 自己閃退的話直接失敗。"""
+    crashes = shell("logcat -b crash -d", check=False)
+    if APP in crashes:
+        raise SystemExit(f"app 閃退了：\n{crashes}")
+    focus = shell("dumpsys window | grep mCurrentFocus", check=False)
+    if APP not in focus and "Not Responding" not in focus:
+        print(f"切回 app：{focus.strip()}")
+        shell(f"am start -W -n {APP}/.MainActivity")
+        time.sleep(3)
+
+
+def wait_until_idle():
+    """剛開機時系統很忙，等負載降下來再開始。"""
+    for _ in range(24):
+        load = float(shell("cat /proc/loadavg").split()[0])
+        if load < 4:
+            break
+        time.sleep(5)
+    print(f"系統負載 {load}")
 
 
 def find(pattern, timeout=60, cls=None):
@@ -69,6 +93,7 @@ def find(pattern, timeout=60, cls=None):
         for label, kind, x, y in screen:
             if re.search(pattern, label) and (cls is None or cls in kind):
                 return x, y
+        back_to_app()
         time.sleep(1)
     snap("failed")
     raise SystemExit(f"找不到「{pattern}」，畫面上有：{[n[0] for n in screen if n[0]]}")
@@ -99,7 +124,7 @@ def main():
     adb("install", "app-release.apk")
     if sdk >= 33:
         shell(f"cmd locale set-app-locales {APP} --locales zh-Hant-TW")
-    time.sleep(20)  # 讓剛開機的系統先忙完
+    wait_until_idle()
     launch()
     find("^(手動排課|Add Manually)$")
     snap("01-empty")
