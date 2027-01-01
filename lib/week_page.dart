@@ -46,7 +46,8 @@ class _WeekPageState extends State<WeekPage> {
       // 頂部狀態列由導覽列處理，這裡只管底部的系統導覽列。
       value: SystemUiOverlayStyle(
         systemNavigationBarColor: const Color(0x00000000),
-        systemNavigationBarContrastEnforced: false,
+        // 用三個按鍵導覽時，系統會加上半透明底，按鍵才不會和課表混在一起。
+        systemNavigationBarContrastEnforced: true,
         systemNavigationBarIconBrightness: dark
             ? Brightness.light
             : Brightness.dark,
